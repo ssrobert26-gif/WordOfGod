@@ -30,6 +30,9 @@ jobs:
         run: |
           unzip -q WordOfGod_GitHub_APK_Build.zip
           test -f WordOfGod/app/build.gradle.kts
+          if [ -f WordOfGod/app/src/main/res/raw/README.txt ]; then
+            mv WordOfGod/app/src/main/res/raw/README.txt WordOfGod/app/src/main/res/raw/readme.txt
+          fi
       - name: Build debug APK
         working-directory: WordOfGod
         run: gradle --no-daemon :app:assembleDebug
