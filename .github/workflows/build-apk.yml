@@ -28,7 +28,7 @@ jobs:
         run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
       - name: Extract updated project
         run: |
-          unzip -q WordOfGod_GitHub_APK_Build.zip
+          unzip -q 'WordOfGod_GitHub_APK_Build(4).zip'
           test -f WordOfGod/app/build.gradle.kts
           if [ -f WordOfGod/app/src/main/res/raw/README.txt ]; then
             mv WordOfGod/app/src/main/res/raw/README.txt WordOfGod/app/src/main/res/raw/readme.txt
