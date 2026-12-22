@@ -26,9 +26,9 @@ jobs:
         run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
       - name: Install Android SDK
         run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-      - name: Extract project
+      - name: Extract updated project
         run: |
-          unzip -q WordOfGod_GitHub_APK_Build.zip
+          unzip -q WordOfGod_Tamil_Time_Update.zip
           test -f WordOfGod/app/build.gradle.kts
           if [ -f WordOfGod/app/src/main/res/raw/README.txt ]; then
             mv WordOfGod/app/src/main/res/raw/README.txt WordOfGod/app/src/main/res/raw/readme.txt
