@@ -35,6 +35,8 @@ jobs:
           fi
       - name: Apply app feature updates
         run: python3 scripts/patch_android_project.py
+      - name: Add KJV verse collection
+        run: python3 scripts/add_kjv_verses.py
       - name: Upload extracted project for verification
         uses: actions/upload-artifact@v4
         with:
