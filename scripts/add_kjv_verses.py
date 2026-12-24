@@ -11,5 +11,5 @@ for v in additional:
         seen.add(key)
 if len(existing) != 300:
     raise SystemExit(f'Expected exactly 300 unique KJV verses, got {len(existing)}')
-(assets / 'verses_en.json').write_text(json.dumps(existing, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+(assets / 'verses_en.json').write_text(json.dumps(existing, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 print(f'Installed {len(existing)} unique KJV verses.')
