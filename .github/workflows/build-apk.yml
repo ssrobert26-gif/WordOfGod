@@ -33,6 +33,13 @@ jobs:
           if [ -f WordOfGod/app/src/main/res/raw/README.txt ]; then
             mv WordOfGod/app/src/main/res/raw/README.txt WordOfGod/app/src/main/res/raw/readme.txt
           fi
+      - name: Upload extracted project for verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordOfGod-source-project
+          path: WordOfGod/
+          if-no-files-found: error
+          retention-days: 7
       - name: Build debug APK
         working-directory: WordOfGod
         run: gradle --no-daemon :app:assembleDebug
