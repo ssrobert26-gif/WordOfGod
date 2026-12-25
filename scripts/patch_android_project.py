@@ -130,3 +130,75 @@ p = base / 'MainActivity.kt'; s = p.read_text().replace('        Scheduler.resch
 p = base / 'Receivers.kt'; s = p.read_text().replace('        Scheduler.rescheduleAll(ctx)', '        Scheduler.rescheduleAll(ctx)\n        HourlyChime.schedule(ctx)'); p.write_text(s)
 p = root / 'AndroidManifest.xml'; s = p.read_text().replace('        <receiver android:name=".AlarmReceiver" android:exported="false" />', '        <receiver android:name=".AlarmReceiver" android:exported="false" />\n        <receiver android:name=".HourlyChimeReceiver" android:exported="false" />'); p.write_text(s)
 print('Applied clock-tap and hourly-chime patches.')
+
+
+# Final UI corrections: one clock face at a time, larger digital face, portrait analog face.
+prefs = base / 'Prefs.kt'
+ps = prefs.read_text(encoding='utf-8')
+if 'var clockMode: String' not in ps:
+    ps = ps.replace('    var use24h: Boolean', '    var clockMode: String\n        get() = sp.getString("clockMode", "digital")!!\n        set(v) = sp.edit().putString("clockMode", v).apply()\n    var use24h: Boolean')
+prefs.write_text(ps, encoding='utf-8')
+
+p = base / 'ClockScreen.kt'
+s = p.read_text(encoding='utf-8')
+if 'var clockMode by remember' not in s:
+    s = s.replace('    var h24 by remember { mutableStateOf(p.use24h) }', '    var h24 by remember { mutableStateOf(p.use24h) }\n    var clockMode by remember { mutableStateOf(p.clockMode) }')
+s = s.replace('''        Row(verticalAlignment = Alignment.Bottom) {
+            Text(hm, color = c, fontSize = 72.sp, fontWeight = FontWeight.Light)
+            if (secs) Text(":$ss", color = c.copy(alpha = 0.7f), fontSize = 34.sp, modifier = Modifier.padding(bottom = 10.dp))
+            if (ap.isNotEmpty()) Text(" $ap", color = c, fontSize = 20.sp, modifier = Modifier.padding(bottom = 12.dp))
+        }''', '''        if (clockMode == "digital") {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(hm, color = c, fontSize = 88.sp, fontWeight = FontWeight.Light)
+                if (secs) Text(":$ss", color = c.copy(alpha = 0.7f), fontSize = 34.sp, modifier = Modifier.padding(bottom = 10.dp))
+                if (ap.isNotEmpty()) Text(" $ap", color = c, fontSize = 20.sp, modifier = Modifier.padding(bottom = 12.dp))
+            }
+        }''')
+s = s.replace('        AnalogClockFace(now, onClick = { announcer.announce() })', '        if (clockMode == "analog") AnalogClockFace(now, onClick = { announcer.announce() })')
+s = s.replace('''        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(h24, { h24 = !h24; p.use24h = h24 }, { Text("24-hour") })''', '''        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(clockMode == "digital", { clockMode = "digital"; p.clockMode = "digital" }, { Text("Digital") })
+            FilterChip(clockMode == "analog", { clockMode = "analog"; p.clockMode = "analog" }, { Text("Analog") })
+        }
+        if (clockMode == "digital") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(h24, { h24 = !h24; p.use24h = h24 }, { Text("24-hour") })''')
+s = s.replace('Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp).clickable { onClick() }) {', 'Canvas(Modifier.fillMaxWidth(0.78f).aspectRatio(0.72f).padding(8.dp).clickable { onClick() }) {')
+# Stretch the existing dial artwork to use the portrait canvas instead of a small round dial.
+s = s.replace('val radius = size.minDimension * 0.46f', 'val radius = size.minDimension * 0.46f\n        val radiusX = size.width * 0.43f\n        val radiusY = size.height * 0.43f')
+s = s.replace('drawCircle(Color(0xFFFFD65A), radius, center)', 'drawRoundRect(Color(0xFFFFD65A), topLeft = Offset(size.width * 0.04f, size.height * 0.02f), size = androidx.compose.ui.geometry.Size(size.width * 0.92f, size.height * 0.96f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.08f))')
+s = s.replace('drawCircle(Color(0xFF8B5A12), radius, center, style = Stroke(width = 9f))', 'drawRoundRect(Color(0xFF8B5A12), topLeft = Offset(size.width * 0.04f, size.height * 0.02f), size = androidx.compose.ui.geometry.Size(size.width * 0.92f, size.height * 0.96f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.08f), style = Stroke(width = 9f))')
+s = s.replace('drawCircle(Color(0xFFFFF0A6), radius * 0.96f, center, style = Stroke(width = 3f))', 'drawRoundRect(Color(0xFFFFF0A6), topLeft = Offset(size.width * 0.08f, size.height * 0.05f), size = androidx.compose.ui.geometry.Size(size.width * 0.84f, size.height * 0.90f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.07f), style = Stroke(width = 3f))')
+s = s.replace('drawCircle(Color(0xFFB87918), radius * 0.89f, center, style = Stroke(width = 5f))', 'drawRoundRect(Color(0xFFB87918), topLeft = Offset(size.width * 0.12f, size.height * 0.08f), size = androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.84f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.06f), style = Stroke(width = 5f))')
+s = s.replace('center.x + kotlin.math.cos(angle).toFloat() * inner', 'center.x + kotlin.math.cos(angle).toFloat() * radiusX * (inner / radius)')
+s = s.replace('center.y + kotlin.math.sin(angle).toFloat() * inner', 'center.y + kotlin.math.sin(angle).toFloat() * radiusY * (inner / radius)')
+s = s.replace('center.x + kotlin.math.cos(angle).toFloat() * outer', 'center.x + kotlin.math.cos(angle).toFloat() * radiusX * (outer / radius)')
+s = s.replace('center.y + kotlin.math.sin(angle).toFloat() * outer', 'center.y + kotlin.math.sin(angle).toFloat() * radiusY * (outer / radius)')
+s = s.replace('center.x + kotlin.math.cos(angle).toFloat() * radius * 0.925f', 'center.x + kotlin.math.cos(angle).toFloat() * radiusX * 0.925f')
+s = s.replace('center.y + kotlin.math.sin(angle).toFloat() * radius * 0.925f', 'center.y + kotlin.math.sin(angle).toFloat() * radiusY * 0.925f')
+s = s.replace('val r = radius * 0.68f\n                val x = center.x + kotlin.math.cos(angle).toFloat() * r\n                val y = center.y + kotlin.math.sin(angle).toFloat() * r + paint.textSize * 0.34f', 'val x = center.x + kotlin.math.cos(angle).toFloat() * radiusX * 0.68f\n                val y = center.y + kotlin.math.sin(angle).toFloat() * radiusY * 0.68f + paint.textSize * 0.34f')
+s = s.replace('''            val end = Offset(center.x + kotlin.math.cos(angle).toFloat() * length,
+                center.y + kotlin.math.sin(angle).toFloat() * length)''', '''            val scale = length / radius
+            val end = Offset(center.x + kotlin.math.cos(angle).toFloat() * radiusX * scale,
+                center.y + kotlin.math.sin(angle).toFloat() * radiusY * scale)''')
+p.write_text(s, encoding='utf-8')
+
+# Make the contact address open an email composer.
+p = base / 'SettingsScreen.kt'
+s = p.read_text(encoding='utf-8')
+if 'import androidx.compose.foundation.clickable' not in s:
+    s = s.replace('import androidx.compose.foundation.layout.*', 'import androidx.compose.foundation.layout.*\nimport androidx.compose.foundation.clickable')
+s = s.replace('Text("ssrdigitalsolutions2026@gmail.com", color = Gold, fontSize = 15.sp)', '''Text("ssrdigitalsolutions2026@gmail.com", color = Gold, fontSize = 15.sp,
+            modifier = Modifier.clickable {
+                val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:ssrdigitalsolutions2026@gmail.com"))
+                runCatching { ctx.startActivity(mail) }
+            })''')
+p.write_text(s, encoding='utf-8')
+
+# Correct the accidental literal backslashes before Kotlin string interpolation.
+p = base / 'ClockTapAnnouncer.kt'
+if p.exists():
+    t = p.read_text(encoding='utf-8')
+    t = t.replace(chr(92) + chr(36) + '{ones[rem]}', chr(36) + '{ones[rem]}')
+    t = t.replace(chr(92) + chr(36) + '{tamilNumber(minute)}', chr(36) + '{tamilNumber(minute)}')
+    p.write_text(t, encoding='utf-8')
+print('Applied selectable clock display and working contact email.')
