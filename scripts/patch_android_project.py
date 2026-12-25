@@ -202,3 +202,8 @@ if p.exists():
     t = t.replace(chr(92) + chr(36) + '{tamilNumber(minute)}', chr(36) + '{tamilNumber(minute)}')
     p.write_text(t, encoding='utf-8')
 print('Applied selectable clock display and working contact email.')
+
+p = base / 'ClockScreen.kt'
+s = p.read_text(encoding='utf-8')
+s = s.replace('Row(verticalAlignment = Alignment.Bottom) {', 'Row(Modifier.clickable { announcer.announce() }, verticalAlignment = Alignment.Bottom) {')
+p.write_text(s, encoding='utf-8')
