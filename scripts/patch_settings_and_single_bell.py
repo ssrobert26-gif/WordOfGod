@@ -179,9 +179,9 @@ if sys.byteorder != "little":
 
 # The supplied six-second clip contains a second bell attack at about 4.0 seconds.
 # Retain only the first strike and its natural decay before the second strike begins, then fade the tail gently.
-cut = min(len(samples), int(params.framerate * 1.85))
+cut = min(len(samples), int(params.framerate * 1.40))
 single = samples[:cut]
-fade = min(int(params.framerate * 0.12), len(single))
+fade = min(int(params.framerate * 0.20), len(single))
 if fade:
     start = len(single) - fade
     for i in range(fade):
@@ -192,4 +192,4 @@ with wave.open(str(wav_path), "wb") as dst:
     dst.setparams(params)
     dst.writeframes(single.tobytes())
 
-print(f"Settings simplified; analog clock widened; bell sample reduced to one strike ({len(single) / params.framerate:.2f}s).")
+print(f"Settings simplified; analog clock widened; bell sample set to a medium 1.4-second single strike ({len(single) / params.framerate:.2f}s).")
