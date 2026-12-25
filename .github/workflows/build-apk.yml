@@ -35,6 +35,8 @@ jobs:
           fi
       - name: Apply app feature updates
         run: python3 scripts/patch_android_project.py
+      - name: Fix serialized bell and speech sequence
+        run: python3 scripts/patch_alarm_sequence.py
       - name: Normalize Tamil reference JSON support
         run: python3 scripts/patch_tamil_json_import.py
       - name: Add KJV verse collection
