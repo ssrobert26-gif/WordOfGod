@@ -156,6 +156,16 @@ fun SettingsScreen() {
 settings_path = ROOT / "app/src/main/java/com/ssr/wordofgod/SettingsScreen.kt"
 settings_path.write_text(settings, encoding="utf-8")
 
+# Make the portrait clock wider and slightly larger while keeping it vertical.
+clock_path = ROOT / "app/src/main/java/com/ssr/wordofgod/ClockScreen.kt"
+clock = clock_path.read_text(encoding="utf-8")
+old_clock = 'Canvas(Modifier.fillMaxWidth(0.78f).aspectRatio(0.72f).padding(8.dp).clickable { onClick() })'
+new_clock = 'Canvas(Modifier.fillMaxWidth(0.88f).aspectRatio(0.82f).padding(6.dp).clickable { onClick() })'
+if old_clock not in clock and new_clock not in clock:
+    raise SystemExit("Expected analog clock size declaration not found")
+clock = clock.replace(old_clock, new_clock)
+clock_path.write_text(clock, encoding="utf-8")
+
 wav_path = ROOT / "app/src/main/res/raw/church_bell.wav"
 with wave.open(str(wav_path), "rb") as src:
     params = src.getparams()
@@ -168,8 +178,8 @@ if sys.byteorder != "little":
     samples.byteswap()
 
 # The supplied six-second clip contains a second bell attack at about 4.0 seconds.
-# Retain only the first strike and its natural decay, then fade the tail gently.
-cut = min(len(samples), int(params.framerate * 3.85))
+# Retain only the first strike and its natural decay before the second strike begins, then fade the tail gently.
+cut = min(len(samples), int(params.framerate * 1.85))
 single = samples[:cut]
 fade = min(int(params.framerate * 0.12), len(single))
 if fade:
@@ -182,4 +192,4 @@ with wave.open(str(wav_path), "wb") as dst:
     dst.setparams(params)
     dst.writeframes(single.tobytes())
 
-print(f"Settings simplified; bell sample reduced to one strike ({len(single) / params.framerate:.2f}s).")
+print(f"Settings simplified; analog clock widened; bell sample reduced to one strike ({len(single) / params.framerate:.2f}s).")
