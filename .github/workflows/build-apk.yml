@@ -45,6 +45,8 @@ jobs:
         run: python3 scripts/add_kjv_verses.py
       - name: Simplify settings and use a single bell strike sample
         run: python3 scripts/patch_settings_and_single_bell.py
+      - name: Restore verse timing and give user alarms priority
+        run: python3 scripts/patch_timing_and_priority.py
       - name: Upload extracted project for verification
         uses: actions/upload-artifact@v4
         with:
