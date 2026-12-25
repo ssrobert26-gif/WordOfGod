@@ -109,3 +109,53 @@ s = s[:start] + '''class HourlyChimeReceiver : BroadcastReceiver() {
 }
 '''
 p.write_text(s)
+
+
+# Only the dedicated hourly trigger (id == -1) receives the counted bell strikes.
+# A user-created alarm keeps its own selected audio and never gets N hourly chimes.
+p = Path("WordOfGod/app/src/main/java/com/ssr/wordofgod/AlarmService.kt")
+s = p.read_text(encoding="utf-8")
+start = s.index("    private fun startMusic(a: AlarmItem) {")
+end = s.index("\n    private fun playNextBell(a: AlarmItem) {", start)
+new = '''    private fun startMusic(a: AlarmItem) {
+        if (a.id != -1) {
+            val selected = if (prefs.musicUri.isNotBlank()) {
+                try { MediaPlayer.create(this, Uri.parse(prefs.musicUri)) } catch (_: Exception) { null }
+            } else null
+            val mp = selected ?: MediaPlayer.create(applicationContext, R.raw.church_bell)
+            if (mp == null) { onBellSequenceComplete(); return }
+            player = mp
+            mp.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+            )
+            val vol = (a.volume / 100f) * (prefs.musicVolume / 100f)
+            mp.setVolume(vol, vol)
+            mp.setOnCompletionListener { done ->
+                done.release()
+                if (player === done) player = null
+                onBellSequenceComplete()
+            }
+            mp.setOnErrorListener { failed, _, _ ->
+                failed.release()
+                if (player === failed) player = null
+                onBellSequenceComplete()
+                true
+            }
+            try { mp.start() } catch (_: Exception) {
+                mp.release()
+                if (player === mp) player = null
+                onBellSequenceComplete()
+            }
+            return
+        }
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR).let {
+            if (it == 0) 12 else it
+        }
+        bellStrikesRemaining = hour
+        playNextBell(a)
+    }
+'''
+s=s[:start]+new+s[end:]
+p.write_text(s, encoding="utf-8")
+print("Separated hourly counted chime from user-created alarm audio.")
