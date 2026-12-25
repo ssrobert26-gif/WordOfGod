@@ -3,6 +3,15 @@ from pathlib import Path
 p = Path("WordOfGod/app/src/main/java/com/ssr/wordofgod/AlarmService.kt")
 s = p.read_text()
 s = s.replace(
+    """        if (running) {
+            handler.removeCallbacksAndMessages(null)
+            releaseAudio()
+        }""",
+    """        // A top-of-hour trigger and a user alarm can arrive together.
+        // Keep the first sequence; never restart or layer another bell/voice.
+        if (running) return START_NOT_STICKY"""
+)
+s = s.replace(
     "    private var spokenCount = 0\n    private var running = false",
     "    private var spokenCount = 0\n    private var running = false\n    private var bellStrikesRemaining = 0\n    private var bellSequenceDone = false\n    private var speechStarted = false"
 )
